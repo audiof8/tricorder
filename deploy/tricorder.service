@@ -1,0 +1,19 @@
+[Unit]
+Description=Tricorder system telemetry agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+ExecStart=/usr/local/bin/tricorder -config /etc/tricorder/sensors.toml -addr :8080 -interval 10s -history 15m
+Restart=on-failure
+RestartSec=5s
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

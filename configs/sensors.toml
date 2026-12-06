@@ -1,0 +1,79 @@
+[[sensor]]
+driver = "k10temp"
+label = "Tctl"
+name = "CPU"
+group = "cpu"
+
+[[sensor]]
+driver = "proc"
+label = "cpu_usage"
+name = "CPU Usage"
+group = "cpu"
+
+[[sensor]]
+driver = "amdgpu"
+label = "edge"
+name = "AMD GPU"
+group = "gpu"
+
+[[sensor]]
+driver = "spd5118"
+device = "1-0051"
+label = "temp1"
+name = "RAM A2"
+group = "memory"
+
+[[sensor]]
+driver = "spd5118"
+device = "1-0053"
+label = "temp1"
+name = "RAM B2"
+group = "memory"
+
+[[sensor]]
+driver = "proc"
+label = "mem_usage"
+name = "RAM Usage"
+group = "memory"
+
+[[sensor]]
+driver = "proc"
+label = "mem_used"
+name = "RAM Used"
+group = "memory"
+
+[[sensor]]
+driver = "nvme"
+label = "Composite"
+name = "SSD"
+group = "storage"
+
+[[sensor]]
+driver = "nct6687"
+label = "fan1"
+name = "CPU Fan"
+group = "fans"
+
+[[sensor]]
+driver = "nct6687"
+label = "fan2"
+name = "Rear Fan (Out)"
+group = "fans"
+
+[[sensor]]
+driver = "nct6687"
+label = "fan16"
+name = "Top Fan (Out)"
+group = "fans"
+
+[[sensor]]
+driver = "nct6687"
+label = "fan15"
+name = "Bottom Front Fan (In)"
+group = "fans"
+
+[[sensor]]
+driver = "nct6687"
+label = "fan14"
+name = "Bottom Rear Fan (In)"
+group = "fans"
