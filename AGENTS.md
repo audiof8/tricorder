@@ -10,18 +10,18 @@ Keep packages under `internal/` strictly decoupled: sibling packages must **not*
 
 - `cmd/service/main.go` — CLI flags, composition root, graceful shutdown (`SIGINT`/`SIGTERM`).
 - `internal/metric` — shared value types (`Raw`, `Sample`, `Metric`, `Snapshot`, `Series`, `History`, `Value`). `Value` marshals `NaN`/`Inf` as JSON `null` to represent missing readings without breaking chart time alignment.
-- `internal/config` — TOML loader and validator for `configs/sensors.toml` (disallows unknown fields, duplicate names, and duplicate matchers).
+- `internal/config` — TOML loader and validator for `configs/sensors.toml` (disallows unknown fields, duplicate names, duplicate matchers, and negative `max` values).
 - `internal/hwmon` — Linux `/sys/class/hwmon` reader. Converts hwmon ABI millidegrees to Celsius and deduplicates duplicate labels per chip.
 - `internal/procfs` — Linux `/proc/stat` and `/proc/meminfo` reader exposing `cpu_usage` (`%`), `mem_usage` (`%`), and `mem_used` (`GiB`) under driver `"proc"`.
-- `internal/store` — thread-safe (`sync.RWMutex`) fixed-size ring buffer storing shared Unix-second timestamps and per-metric value arrays. Backs both latest snapshot and history queries.
+- `internal/store` — thread-safe (`sync.RWMutex`) fixed-size ring buffer storing shared Unix-second timestamps and per-metric value arrays. Backs both latest snapshot and history queries, and computes optional `percent`/`percents` (rounded integer, clamped `0..100`) on read from private per-sensor `max` values without exposing `max` in the API.
 - `internal/collector` — periodic poller that collects immediately on `Run`, queries all `Source` implementations concurrently (`sync.WaitGroup.Go`), maps raw readings to configured `Rule`s, and pushes samples into `Store`. Partial source failures log a warning and record `NaN` for missing sensors.
 - `internal/server` — stdlib `net/http` JSON API (`GET /metrics`, `GET /history`). Reads only from the in-memory store.
 - `Makefile` & `deploy/tricorder.service` — build, test, and `systemd` installation/update targets.
 
 ## HTTP API
 
-- `GET /metrics` — latest cached snapshot (`timestamp` in Unix seconds + `metrics[]`). Supports optional `?name=...` and `?group=...`.
-- `GET /history` — time-series response (`timestamps[]` in Unix seconds + `metrics[].values[]`). Supports optional `?name=...`, `?group=...`, and `?minutes=<positive int>`.
+- `GET /metrics` — latest cached snapshot (`timestamp` in Unix seconds + `metrics[]`, with optional `percent` when sensor `max` is configured). Supports optional `?name=...` and `?group=...`.
+- `GET /history` — time-series response (`timestamps[]` in Unix seconds + `metrics[].values[]`, with optional `percents[]` when sensor `max` is configured). Supports optional `?name=...`, `?group=...`, and `?minutes=<positive int>`.
 - Returns `503` if no sample has been collected yet, `400` on invalid query params.
 
 ## Configuration
@@ -35,6 +35,13 @@ device = "1-0051" # optional; use when multiple identical devices share driver+l
 label = "temp1"
 name = "RAM A2"
 group = "memory"
+
+[[sensor]]
+driver = "nct6687"
+label = "fan14"
+name = "Top Fan (Out)"
+group = "fans"
+max = 1200 # optional; internal max used to compute 0..100 integer percent/percents
 ```
 
 ## Adding a New Sensor Source (e.g. Discrete NVIDIA GPU)

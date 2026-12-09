@@ -45,10 +45,11 @@ type Sample struct {
 }
 
 type Metric struct {
-	Name  string `json:"name"`
-	Group string `json:"group"`
-	Value Value  `json:"value"`
-	Unit  string `json:"unit"`
+	Name    string `json:"name"`
+	Group   string `json:"group"`
+	Value   Value  `json:"value"`
+	Unit    string `json:"unit"`
+	Percent *Value `json:"percent,omitempty"`
 }
 
 type Snapshot struct {
@@ -57,10 +58,11 @@ type Snapshot struct {
 }
 
 type Series struct {
-	Name   string  `json:"name"`
-	Group  string  `json:"group"`
-	Unit   string  `json:"unit"`
-	Values []Value `json:"values"`
+	Name     string  `json:"name"`
+	Group    string  `json:"group"`
+	Unit     string  `json:"unit"`
+	Values   []Value `json:"values"`
+	Percents []Value `json:"percents,omitempty"`
 }
 
 type History struct {

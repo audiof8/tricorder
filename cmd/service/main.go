@@ -58,7 +58,7 @@ func run() error {
 	descriptors := make([]store.Descriptor, len(sensorsConfig.Sensors))
 	rules := make([]collector.Rule, len(sensorsConfig.Sensors))
 	for i, sensor := range sensorsConfig.Sensors {
-		descriptors[i] = store.Descriptor{Name: sensor.Name, Group: sensor.Group}
+		descriptors[i] = store.Descriptor{Name: sensor.Name, Group: sensor.Group, Max: sensor.Max}
 		rules[i] = collector.Rule{Driver: sensor.Driver, Device: sensor.Device, Label: sensor.Label}
 	}
 

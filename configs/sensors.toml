@@ -59,21 +59,25 @@ driver = "nct6687"
 label = "fan2"
 name = "Rear Fan (Out)"
 group = "fans"
+max = 1600
 
 [[sensor]]
 driver = "nct6687"
-label = "fan16"
+label = "fan14"
 name = "Top Fan (Out)"
 group = "fans"
+max = 1200
 
 [[sensor]]
 driver = "nct6687"
 label = "fan15"
 name = "Bottom Front Fan (In)"
 group = "fans"
+max = 1600
 
 [[sensor]]
 driver = "nct6687"
-label = "fan14"
+label = "fan16"
 name = "Bottom Rear Fan (In)"
 group = "fans"
+max = 1600

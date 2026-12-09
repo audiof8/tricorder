@@ -1,6 +1,7 @@
 package store
 
 import (
+	"math"
 	"sync"
 
 	"github.com/audiof8/tricorder/internal/metric"
@@ -9,12 +10,14 @@ import (
 type Descriptor struct {
 	Name  string
 	Group string
+	Max   float64
 }
 
 type series struct {
 	name   string
 	group  string
 	unit   string
+	max    float64
 	values []metric.Value
 }
 
@@ -28,26 +31,27 @@ type Store struct {
 	count      int
 }
 
-func New(descs []Descriptor, capacity int) *Store {
+func New(descriptors []Descriptor, capacity int) *Store {
 	if capacity < 1 {
 		capacity = 1
 	}
 
-	s := &Store{
+	metricsStore := &Store{
 		timestamps: make([]int64, capacity),
-		series:     make([]series, len(descs)),
+		series:     make([]series, len(descriptors)),
 		capacity:   capacity,
 	}
 
-	for i, d := range descs {
-		s.series[i] = series{
-			name:   d.Name,
-			group:  d.Group,
+	for i, descriptor := range descriptors {
+		metricsStore.series[i] = series{
+			name:   descriptor.Name,
+			group:  descriptor.Group,
+			max:    descriptor.Max,
 			values: make([]metric.Value, capacity),
 		}
 	}
 
-	return s
+	return metricsStore
 }
 
 func (s *Store) Add(timestamp int64, samples []metric.Sample) {
@@ -84,16 +88,22 @@ func (s *Store) Latest(name, group string) (metric.Snapshot, bool) {
 	metrics := make([]metric.Metric, 0, len(s.series))
 
 	for i := range s.series {
-		sr := &s.series[i]
-		if !matches(sr.name, sr.group, name, group) {
+		seriesItem := &s.series[i]
+		if !matches(seriesItem.name, seriesItem.group, name, group) {
 			continue
 		}
-		metrics = append(metrics, metric.Metric{
-			Name:  sr.name,
-			Group: sr.group,
-			Value: sr.values[lastIdx],
-			Unit:  sr.unit,
-		})
+
+		item := metric.Metric{
+			Name:  seriesItem.name,
+			Group: seriesItem.group,
+			Value: seriesItem.values[lastIdx],
+			Unit:  seriesItem.unit,
+		}
+		if seriesItem.max > 0 {
+			pct := calcPercent(seriesItem.values[lastIdx], seriesItem.max)
+			item.Percent = &pct
+		}
+		metrics = append(metrics, item)
 	}
 
 	return metric.Snapshot{
@@ -126,21 +136,31 @@ func (s *Store) History(name, group string, since int64) (metric.History, bool) 
 
 	result := make([]metric.Series, 0, len(s.series))
 	for i := range s.series {
-		sr := &s.series[i]
-		if !matches(sr.name, sr.group, name, group) {
+		seriesItem := &s.series[i]
+		if !matches(seriesItem.name, seriesItem.group, name, group) {
 			continue
 		}
 
-		vals := make([]metric.Value, n)
+		values := make([]metric.Value, n)
+		var percents []metric.Value
+		if seriesItem.max > 0 {
+			percents = make([]metric.Value, n)
+		}
+
 		for j := 0; j < n; j++ {
-			vals[j] = sr.values[(start+offset+j)%s.capacity]
+			val := seriesItem.values[(start+offset+j)%s.capacity]
+			values[j] = val
+			if percents != nil {
+				percents[j] = calcPercent(val, seriesItem.max)
+			}
 		}
 
 		result = append(result, metric.Series{
-			Name:   sr.name,
-			Group:  sr.group,
-			Unit:   sr.unit,
-			Values: vals,
+			Name:     seriesItem.name,
+			Group:    seriesItem.group,
+			Unit:     seriesItem.unit,
+			Values:   values,
+			Percents: percents,
 		})
 	}
 
@@ -148,6 +168,22 @@ func (s *Store) History(name, group string, since int64) (metric.History, bool) 
 		Timestamps: timestamps,
 		Metrics:    result,
 	}, true
+}
+
+func calcPercent(value metric.Value, max float64) metric.Value {
+	f := float64(value)
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return metric.NaN()
+	}
+
+	pct := math.Round(f / max * 100)
+	if pct < 0 {
+		return 0
+	}
+	if pct > 100 {
+		return 100
+	}
+	return metric.Value(pct)
 }
 
 func matches(seriesName, seriesGroup, filterName, filterGroup string) bool {

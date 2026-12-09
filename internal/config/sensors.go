@@ -3,6 +3,7 @@ package config
 import (
 	"bytes"
 	"fmt"
+	"math"
 	"os"
 
 	toml "github.com/pelletier/go-toml/v2"
@@ -13,11 +14,12 @@ type SensorsConfig struct {
 }
 
 type Sensor struct {
-	Driver string `toml:"driver"`
-	Device string `toml:"device"`
-	Label  string `toml:"label"`
-	Name   string `toml:"name"`
-	Group  string `toml:"group"`
+	Driver string  `toml:"driver"`
+	Device string  `toml:"device"`
+	Label  string  `toml:"label"`
+	Name   string  `toml:"name"`
+	Group  string  `toml:"group"`
+	Max    float64 `toml:"max"`
 }
 
 func LoadSensors(path string) (SensorsConfig, error) {
@@ -66,6 +68,9 @@ func validateSensors(sensorsConfig SensorsConfig) error {
 		}
 		if sensor.Group == "" {
 			return fmt.Errorf("sensor[%d]: group is required", i)
+		}
+		if sensor.Max < 0 || math.IsNaN(sensor.Max) || math.IsInf(sensor.Max, 0) {
+			return fmt.Errorf("sensor[%d]: max must be a non-negative finite number", i)
 		}
 
 		if _, exists := seenNames[sensor.Name]; exists {

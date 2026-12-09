@@ -33,6 +33,30 @@ func TestValueMarshalJSON(t *testing.T) {
 	}
 }
 
+func TestMetricPercentMarshalJSON(t *testing.T) {
+	zero := Value(0)
+	nan := NaN()
+
+	snap := Snapshot{
+		Timestamp: 1000,
+		Metrics: []Metric{
+			{Name: "CPU", Group: "cpu", Value: 45, Unit: UnitCelsius},
+			{Name: "Rear Fan", Group: "fans", Value: 0, Unit: UnitRPM, Percent: &zero},
+			{Name: "Top Fan", Group: "fans", Value: NaN(), Unit: UnitRPM, Percent: &nan},
+		},
+	}
+
+	b, err := json.Marshal(snap)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	want := `{"timestamp":1000,"metrics":[{"name":"CPU","group":"cpu","value":45,"unit":"C"},{"name":"Rear Fan","group":"fans","value":0,"unit":"RPM","percent":0},{"name":"Top Fan","group":"fans","value":null,"unit":"RPM","percent":null}]}`
+	if string(b) != want {
+		t.Fatalf("got %s, want %s", b, want)
+	}
+}
+
 func TestHistoryMarshalJSON(t *testing.T) {
 	h := History{
 		Timestamps: []int64{1000, 1010},
@@ -43,6 +67,13 @@ func TestHistoryMarshalJSON(t *testing.T) {
 				Unit:   UnitCelsius,
 				Values: []Value{45.5, NaN()},
 			},
+			{
+				Name:     "Top Fan",
+				Group:    "fans",
+				Unit:     UnitRPM,
+				Values:   []Value{600, NaN()},
+				Percents: []Value{50, NaN()},
+			},
 		},
 	}
 
@@ -51,7 +82,7 @@ func TestHistoryMarshalJSON(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	want := `{"timestamps":[1000,1010],"metrics":[{"name":"CPU","group":"cpu","unit":"C","values":[45.5,null]}]}`
+	want := `{"timestamps":[1000,1010],"metrics":[{"name":"CPU","group":"cpu","unit":"C","values":[45.5,null]},{"name":"Top Fan","group":"fans","unit":"RPM","values":[600,null],"percents":[50,null]}]}`
 	if string(b) != want {
 		t.Fatalf("got %s, want %s", b, want)
 	}

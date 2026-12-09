@@ -31,22 +31,25 @@ name = "RAM A2"
 group = "memory"
 
 [[sensor]]
-driver = "spd5118"
-device = "1-0053"
-label = "temp1"
-name = "RAM B2"
-group = "memory"
+driver = "nct6687"
+label = "fan14"
+name = "Top Fan (Out)"
+group = "fans"
+max = 1200
 `)
 
-	cfg, err := LoadSensors(path)
+	sensorsConfig, err := LoadSensors(path)
 	if err != nil {
 		t.Fatalf("LoadSensors failed: %v", err)
 	}
-	if len(cfg.Sensors) != 3 {
-		t.Fatalf("got %d sensors, want 3", len(cfg.Sensors))
+	if len(sensorsConfig.Sensors) != 3 {
+		t.Fatalf("got %d sensors, want 3", len(sensorsConfig.Sensors))
 	}
-	if cfg.Sensors[1].Device != "1-0051" {
-		t.Fatalf("got device %q, want %q", cfg.Sensors[1].Device, "1-0051")
+	if sensorsConfig.Sensors[1].Device != "1-0051" {
+		t.Fatalf("got device %q, want %q", sensorsConfig.Sensors[1].Device, "1-0051")
+	}
+	if sensorsConfig.Sensors[2].Max != 1200 {
+		t.Fatalf("got max %v, want 1200", sensorsConfig.Sensors[2].Max)
 	}
 }
 
@@ -77,6 +80,17 @@ extra = "nope"
 label = "Tctl"
 name = "CPU"
 group = "cpu"
+`,
+		},
+		{
+			name: "negative_max",
+			content: `
+[[sensor]]
+driver = "nct6687"
+label = "fan1"
+name = "CPU Fan"
+group = "fans"
+max = -100
 `,
 		},
 		{
@@ -126,11 +140,11 @@ group = "memory"
 }
 
 func TestLoadProjectSensorsConfig(t *testing.T) {
-	cfg, err := LoadSensors(filepath.Join("..", "..", "configs", "sensors.toml"))
+	sensorsConfig, err := LoadSensors(filepath.Join("..", "..", "configs", "sensors.toml"))
 	if err != nil {
 		t.Fatalf("project configs/sensors.toml is invalid: %v", err)
 	}
-	if len(cfg.Sensors) == 0 {
+	if len(sensorsConfig.Sensors) == 0 {
 		t.Fatalf("expected non-empty sensors list")
 	}
 }
