@@ -6,7 +6,7 @@ Designed for low-overhead local-network monitoring (for example, from a macOS me
 
 ## Features
 
-- **Linux `hwmon` sensors** (`/sys/class/hwmon`): temperatures (`C`) and fan speeds (`RPM`), with automatic chip-level deduplication,, device ID disambiguation for identical hardware (e.g. multiple DDR5 DIMMs or NVMe drives), and optional server-side percentage calculation (e.g. fan speed `%` from configured max RPM).
+- **Linux `hwmon` sensors** (`/sys/class/hwmon`): temperatures (`C`) and fan speeds (`RPM`), with automatic chip-level deduplication, device ID disambiguation for identical hardware (e.g. multiple DDR5 DIMMs or NVMe drives), and optional server-side percentage calculation (e.g. fan speed `%` from configured max RPM).
 - **CPU & memory utilization** (`/proc/stat`, `/proc/meminfo`): CPU usage (`%`), RAM usage (`%`), and used RAM (`GiB`).
 - **Cached reads & history**: hardware is polled only on the configured interval; HTTP requests read exclusively from an in-memory ring buffer.
 - **Minimal dependencies**: Go standard library + `github.com/pelletier/go-toml/v2`.
@@ -70,7 +70,7 @@ Returns the latest cached snapshot. Optional query parameters: `name`, `group`. 
   "timestamp": 1733480000,
   "metrics": [
     { "name": "CPU", "group": "cpu", "value": 42.5, "unit": "C" },
-    { "name": "TopTop Fan (Out)Fan (Out)", "group": "fansfans", "value": 426426, "unit": "RPMRPM", "percent": 36 }
+    { "name": "Top Fan (Out)", "group": "fans", "value": 426, "unit": "RPM", "percent": 36 }
   ]
 }
 ```
@@ -84,11 +84,10 @@ Returns time-aligned arrays suitable for charting (`timestamps` in Unix seconds,
   "timestamps": [1733479980, 1733479990, 1733480000],
   "metrics": [
     {
-      "name": "Top Fan (Out)Top Fan (Out)",
-      "group": "fansfans",
-      "unit": "RPMRPM",
-      "values": [420420, 426426, 432],
-      "percents": [35, 36, 36432],
+      "name": "Top Fan (Out)",
+      "group": "fans",
+      "unit": "RPM",
+      "values": [420, 426, 432],
       "percents": [35, 36, 36]
     }
   ]
